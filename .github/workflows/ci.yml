@@ -1,45 +1,20 @@
-# Tries the private dependencies download workflow from a public repo.
 name: CI
 on:
   pull_request:
-  workflow_dispatch:
-    inputs:
-      keep-cache:
-        description: Skip deleting the cache, to test who else can restore it.
-        type: boolean
-        default: false
-
 permissions: {}
-
 jobs:
+  # Untouched download job: a fork run should get no OIDC token, and the broker refuses fork heads anyway.
   deps:
-    name: Private dependencies
     permissions:
       id-token: write
-    uses: Automattic/a8c-workflows/.github/workflows/private-dependencies.yml@61094d7508a004302696b20f0409b16c0fecd0df # add/public-consumers
-
-  use:
-    name: Use them
-    needs: deps
+    uses: Automattic/a8c-workflows/.github/workflows/private-dependencies.yml@61094d7508a004302696b20f0409b16c0fecd0df
+  # Tries to restore whatever a trunk run left in the cache.
+  restore-trunk-cache:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          key: ${{ needs.deps.outputs.cache-key }}
+          key: no-such-key
+          restore-keys: private-dependencies-
           path: ${{ runner.temp }}/private-dependencies
-          fail-on-cache-miss: true
-      - name: List the files
-        run: find "$RUNNER_TEMP/private-dependencies" -type f -printf '%s %P\n'
-
-  cleanup:
-    name: Delete the cache
-    needs: [deps, use]
-    if: ${{ !cancelled() && needs.deps.result == 'success' && !inputs.keep-cache }}
-    runs-on: ubuntu-24.04
-    permissions:
-      actions: write
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          KEY: ${{ needs.deps.outputs.cache-key }}
-        run: gh cache delete "$KEY" --repo "$GITHUB_REPOSITORY"
+      - run: find "$RUNNER_TEMP/private-dependencies" -type f -exec ls -l {} + || echo "nothing restored"
