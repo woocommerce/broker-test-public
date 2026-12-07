@@ -1,0 +1,10 @@
+{
+  "privateDependencies": [
+    {
+      "repo": "woocommerce/broker-test-dep",
+      "repoId": 1479901414,
+      "release": "v1.0.0",
+      "asset": "dep.zip"
+    }
+  ]
+}
